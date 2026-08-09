@@ -1,0 +1,13 @@
+{
+  "name": "Weeks 周计划",
+  "short_name": "Weeks",
+  "description": "周计划 + 清单，拖拽安排每一周",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f2ede3",
+  "theme_color": "#f2ede3",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
