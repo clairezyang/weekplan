@@ -430,14 +430,18 @@ function schedulePush() {
 async function pullAndMerge() {
   if (!Store.remoteEnabled()) return;
   try {
-    const remote = await Store.pullRemote();
+    // 先用约 50 字节的元数据请求判断远端是否有更新，省流量
+    const remoteUpdatedAt = await Store.pullRemoteMeta();
     lastSyncError = "";
-    if (remote && remote.updatedAt > doc.updatedAt) {
-      doc = remote;
-      Store.saveLocal(doc);
-      render();
-    } else if (remote === null || (remote && remote.updatedAt < doc.updatedAt)) {
+    if (remoteUpdatedAt === null || remoteUpdatedAt < doc.updatedAt) {
       await Store.pushRemote(doc);
+    } else if (remoteUpdatedAt > doc.updatedAt) {
+      const remote = await Store.pullRemote();
+      if (remote && remote.updatedAt > doc.updatedAt) {
+        doc = remote;
+        Store.saveLocal(doc);
+        render();
+      }
     }
   } catch (e) { lastSyncError = String(e.message || e); }
 }
@@ -446,8 +450,15 @@ function startSyncLoop() {
   clearInterval(syncTimer);
   if (!Store.remoteEnabled()) return;
   pullAndMerge();
-  syncTimer = setInterval(pullAndMerge, 10000);
+  // 页面在后台时跳过轮询；切回前台时由 visibilitychange 立即补一次
+  syncTimer = setInterval(() => {
+    if (!document.hidden) pullAndMerge();
+  }, 15000);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Store.remoteEnabled()) pullAndMerge();
+});
 
 // ---------- 同步设置弹窗 ----------
 function openSyncModal() {

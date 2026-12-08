@@ -47,6 +47,19 @@ const Store = {
     };
   },
 
+  // 只取远端文档的 updatedAt（约 50 字节），避免每次轮询都拉全量数据
+  async pullRemoteMeta() {
+    const code = this.getSyncCode();
+    const c = window.SYNC_CONFIG;
+    const res = await fetch(
+      `${c.supabaseUrl}/rest/v1/weekplan_docs?code=eq.${encodeURIComponent(code)}&select=data->updatedAt`,
+      { headers: this._headers() }
+    );
+    if (!res.ok) throw new Error(`meta ${res.status}`);
+    const rows = await res.json();
+    return rows.length ? (rows[0].updatedAt || 0) : null; // null = 远端还没有这份文档
+  },
+
   async pullRemote() {
     const code = this.getSyncCode();
     const res = await fetch(this._endpoint(code), { headers: this._headers() });
